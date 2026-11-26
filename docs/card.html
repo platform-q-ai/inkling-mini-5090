@@ -1,0 +1,74 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:900px;background:#0f1113;color:#eceae6;font-family:'IBM Plex Sans',sans-serif}
+.card{position:absolute;inset:40px;background:#16191c;border:1px solid #2a2e33;border-top:5px solid #ff6a3d;border-radius:6px;padding:48px 56px 0;display:flex;flex-direction:column}
+.top{display:grid;grid-template-columns:1fr 690px;gap:56px}
+.label{font-family:'IBM Plex Mono',monospace;font-size:17px;letter-spacing:.12em;color:#ff8a5f;text-transform:uppercase}
+h1{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:58px;line-height:1.1;margin:18px 0 18px;letter-spacing:-.015em}
+.lede{font-size:22px;line-height:1.45;color:#c3c6cb}
+.lede em{font-family:'Source Serif 4',serif;font-style:italic;color:#eceae6;font-size:24px}
+.chart{margin-top:34px}
+.chart .cap{font-size:16px;color:#9a9fa7;margin-bottom:14px}
+.row{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;gap:16px;margin:10px 0;font-family:'IBM Plex Mono',monospace;font-size:18px;color:#c3c6cb}
+.track{height:14px;background:#22262b;border-radius:2px}
+.bar{height:14px;background:#ff6a3d;border-radius:2px}
+.v{text-align:right;color:#eceae6}
+.stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #2a2e33;align-self:start}
+.stat{padding:18px 20px 18px 0;border-bottom:1px solid #2a2e33}
+.stat:nth-child(odd){border-right:1px solid #2a2e33}
+.stat:nth-child(even){padding-left:22px}
+.k{font-size:16px;color:#9a9fa7}
+.n{font-family:'IBM Plex Mono',monospace;font-size:44px;font-weight:500;margin:4px 0 2px;letter-spacing:-.02em}
+.n.key{font-weight:700;font-size:54px;color:#ff8a5f}.n small{font-size:18px;font-weight:400;color:#c3c6cb;letter-spacing:0;margin-left:6px}
+.s{font-size:15px;color:#9a9fa7}.note{grid-column:1/-1;margin-top:16px;font-size:16px;color:#c3c6cb}
+.prec{border-top:1px solid #2a2e33;margin-top:auto;padding:22px 0 24px}.prec h2{font-size:17px;font-weight:600;margin-bottom:12px}.pg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 36px}.pi{font-size:16px;color:#9a9fa7;line-height:1.35}.pi div{font-family:'IBM Plex Mono',monospace;font-size:19px;color:#eceae6;margin-top:3px}
+.prec b{font-weight:600}
+.prec span{color:#c3c6cb}
+.prec code{font-family:'IBM Plex Mono',monospace;font-size:15.5px;color:#eceae6}
+.foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #2a2e33;padding:16px 0 18px;font-family:'IBM Plex Mono',monospace;font-size:16px;color:#9a9fa7}
+.foot .brand{display:flex;align-items:center;gap:12px;color:#eceae6;font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:18px}
+.foot img{height:30px}
+</style></head><body>
+<div class="card">
+ <div class="top">
+  <div>
+   <p class="label">Open source · Apache-2.0</p>
+   <h1>Inkling 2 Mini<br>on one RTX 5090</h1>
+   <p class="lede">Thinking Machines Lab's 26B looped mixture-of-experts model, <em>optimised for long-running agentic tasks and coding</em> with a set of vLLM patches.</p>
+   <div class="chart">
+    <p class="cap">Four concurrent agents, total tok/s with all four decoding</p>
+    <div class="row"><span>~10k</span><div class="track"><div class="bar" style="width:92%"></div></div><span class="v">~920</span></div>
+    <div class="row"><span>~90k</span><div class="track"><div class="bar" style="width:67%"></div></div><span class="v">~670</span></div>
+    <p class="cap" style="margin-top:6px">context per agent</p>
+   </div>
+  </div>
+  <div class="stats">
+   <div class="stat"><p class="k">Decode step</p><p class="n">5.69<small>ms</small></p><p class="s">FP8 KV cache, DSpark 7 drafts</p></div>
+   <div class="stat"><p class="k">Max context</p><p class="n">344k<small>tokens</small></p><p class="s">380k-token KV cache pool</p></div>
+   <div class="stat"><p class="k">Four agents at once</p><p class="n key">~920<small>tok/s total</small></p><p class="s">10k context each; ~670 at 90k</p></div>
+   <div class="stat"><p class="k">Single stream</p><p class="n key">340<small>tok/s</small></p><p class="s">code; 330 JSON, 253 prose</p></div>
+   <div class="stat"><p class="k">Power draw</p><p class="n">~430<small>W</small></p><p class="s">4 agents running</p></div>
+   <div class="stat"><p class="k">GPU temperature</p><p class="n">~65<small>°C</small></p><p class="s">4 agents running</p></div>
+   <p class="note">All speeds at temperature 1.0, the model's default sampling (not greedy).</p>
+  </div>
+ </div>
+ <div class="prec">
+  <h2>Precision</h2>
+  <div class="pg">
+   <div class="pi">Routed MoE experts<div>NVFP4 · layers 20–23 MXFP8</div></div>
+   <div class="pi">Attention projections + LM head<div>FP8 E4M3 · W8A8 prefill</div></div>
+   <div class="pi">DSpark drafter attention + MLP<div>FP8 E4M3</div></div>
+   <div class="pi">Draft head + Markov head<div>BF16</div></div>
+   <div class="pi">Embeddings, router, gates, norms, conv<div>BF16</div></div>
+   <div class="pi">KV cache<div>FP8</div></div>
+  </div>
+ </div>
+ <div class="foot">
+  <span class="brand"><img src="pq-logo-nav.webp" onerror="this.remove()" alt="">Platform Q</span>
+  <span>platformq.ai · github.com/platform-q-ai/inkling-mini-5090</span>
+ </div>
+</div>
+</body></html>

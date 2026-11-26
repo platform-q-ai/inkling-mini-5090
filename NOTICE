@@ -1,0 +1,22 @@
+inkling-mini-5090
+Copyright 2026 Platform Q AI
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes software that modifies vLLM (https://github.com/vllm-project/vllm),
+Copyright the vLLM project, licensed under the Apache License, Version 2.0.
+Every file under build/ that patches vLLM names the vLLM file it changes; the
+changes are described in build/BUILD.md.
+
+It includes ThinkNudge (think_nudge/), a vLLM logits processor written for this
+project. Its soft think-end boost follows the think-end boost and thinking budget
+of gr8 (https://github.com/kindlingai/gr8); no gr8 code is included.
+
+Several kernels were written after studying the design of Ingine
+(https://github.com/satellitedown/inkling-2-mini-abliterated-ingine), Apache
+License, Version 2.0. No Ingine code is included; the files concerned say which
+idea they follow.
+
+The model served, Inkling 2 Mini (https://huggingface.co/thinkingmachines/Inkling-2-Mini),
+including its DSpark drafter, is by Thinking Machines Lab and licensed under the
+Apache License, Version 2.0. Model weights are not included.
