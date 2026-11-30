@@ -12,7 +12,7 @@ h1{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:58px;line-he
 .lede em{font-family:'Source Serif 4',serif;font-style:italic;color:#eceae6;font-size:24px}
 .chart{margin-top:34px}
 .chart .cap{font-size:16px;color:#9a9fa7;margin-bottom:14px}
-.row{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;gap:16px;margin:10px 0;font-family:'IBM Plex Mono',monospace;font-size:18px;color:#c3c6cb}
+.row{display:grid;grid-template-columns:70px 1fr 84px;align-items:center;gap:16px;margin:10px 0;font-family:'IBM Plex Mono',monospace;font-size:18px;color:#c3c6cb}
 .track{height:14px;background:#22262b;border-radius:2px}
 .bar{height:14px;background:#ff6a3d;border-radius:2px}
 .v{text-align:right;color:#eceae6}
@@ -40,19 +40,19 @@ h1{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:58px;line-he
    <p class="lede">Thinking Machines Lab's 26B looped mixture-of-experts model, <em>optimised for long-running agentic tasks and coding</em> with a set of vLLM patches.</p>
    <div class="chart">
     <p class="cap">Four concurrent agents, total tok/s with all four decoding</p>
-    <div class="row"><span>~10k</span><div class="track"><div class="bar" style="width:92%"></div></div><span class="v">~920</span></div>
-    <div class="row"><span>~90k</span><div class="track"><div class="bar" style="width:67%"></div></div><span class="v">~670</span></div>
+    <div class="row"><span>~10k</span><div class="track"><div class="bar" style="width:95%"></div></div><span class="v">~1,040</span></div>
+    <div class="row"><span>~90k</span><div class="track"><div class="bar" style="width:73%"></div></div><span class="v">~800</span></div>
     <p class="cap" style="margin-top:6px">context per agent</p>
    </div>
   </div>
   <div class="stats">
-   <div class="stat"><p class="k">Decode step</p><p class="n">5.69<small>ms</small></p><p class="s">FP8 KV cache, DSpark 7 drafts</p></div>
-   <div class="stat"><p class="k">Max context</p><p class="n">344k<small>tokens</small></p><p class="s">380k-token KV cache pool</p></div>
-   <div class="stat"><p class="k">Four agents at once</p><p class="n key">~920<small>tok/s total</small></p><p class="s">10k context each; ~670 at 90k</p></div>
-   <div class="stat"><p class="k">Single stream</p><p class="n key">340<small>tok/s</small></p><p class="s">code; 330 JSON, 253 prose</p></div>
-   <div class="stat"><p class="k">Power draw</p><p class="n">~430<small>W</small></p><p class="s">4 agents running</p></div>
+   <div class="stat"><p class="k">One agent, 10k context</p><p class="n">~505<small>tok/s</small></p><p class="s">DFlash 2 drafter, 7 drafts</p></div>
+   <div class="stat"><p class="k">Max context</p><p class="n">344k<small>tokens</small></p><p class="s">474k-token KV cache pool</p></div>
+   <div class="stat"><p class="k">Four agents at once</p><p class="n key">~1,040<small>tok/s total</small></p><p class="s">10k context each; ~800 at 90k</p></div>
+   <div class="stat"><p class="k">Single stream</p><p class="n key">426<small>tok/s</small></p><p class="s">code, short prompt; 489 JSON, 363 prose</p></div>
+   <div class="stat"><p class="k">Power draw</p><p class="n">~450<small>W</small></p><p class="s">4 agents running</p></div>
    <div class="stat"><p class="k">GPU temperature</p><p class="n">~65<small>°C</small></p><p class="s">4 agents running</p></div>
-   <p class="note">All speeds at temperature 1.0, the model's default sampling (not greedy).</p>
+   <p class="note">All speeds at temperature 1.0, the model's default sampling (not greedy); benchmarks in the README.</p>
   </div>
  </div>
  <div class="prec">
@@ -60,10 +60,10 @@ h1{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:58px;line-he
   <div class="pg">
    <div class="pi">Routed MoE experts<div>NVFP4 · layers 20–23 MXFP8</div></div>
    <div class="pi">Attention projections + LM head<div>FP8 E4M3 · W8A8 prefill</div></div>
-   <div class="pi">DSpark drafter attention + MLP<div>FP8 E4M3</div></div>
-   <div class="pi">Draft head + Markov head<div>BF16</div></div>
+   <div class="pi">DFlash 2 drafter linears + context K/V<div>FP8 E4M3</div></div>
+   <div class="pi">Drafter candidate head<div>4-bit · bf16 scale per 128</div></div>
    <div class="pi">Embeddings, router, gates, norms, conv<div>BF16</div></div>
-   <div class="pi">KV cache<div>FP8</div></div>
+   <div class="pi">KV cache<div>FP8 · drafter BF16</div></div>
   </div>
  </div>
  <div class="foot">

@@ -1,17 +1,17 @@
 # Inkling 2 Mini on one RTX 5090, with vLLM
 
-![Inkling 2 Mini on one RTX 5090: 5.69 ms decode step, 344k context, ~670 tok/s total with 4 agents at 90k context, 340 tok/s single stream, ~430 W, ~65 °C, and the precision of every part](docs/inkling-mini-5090.png)
+![Inkling 2 Mini on one RTX 5090: ~1,040 tok/s total with 4 agents at 10k context (~800 at 90k), ~505 tok/s for one agent at 10k, 426 tok/s single stream on code, 344k context, ~450 W, ~65 °C, and the precision of every part](docs/inkling-mini-5090.png)
 
 A set of patches to [vLLM](https://github.com/vllm-project/vllm) that serves
 [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) on a single RTX 5090 (32 GB), optimised for
 long-running agentic tasks and coding. It keeps everything vLLM brings: concurrent requests, prefix caching, chunked prefill,
-DSpark speculative decoding and the OpenAI-compatible API.
+speculative decoding (the DFlash 2 drafter by default, or the built-in DSpark drafter) and the OpenAI-compatible API.
 
-Our figures:
+Our figures (temperature 1; each number's benchmark is under [Results](#results)):
 
-- **Decode step 5.69 ms** single stream: 340 / 330 / 253 tok/s on code / JSON / prose.
-- **Context 344k tokens**, with a 380k-token KV pool.
-- **Four concurrent coding agents at about 670 tok/s total with 90k tokens of context each** (about 920 at 10k).
+- **Four concurrent coding agents at about 1,040 tok/s total with 10k tokens of context each**, about 800 at 90k.
+- **One agent at 10k context: about 505 tok/s.** Short prompts: 426 / 489 / 363 tok/s on code / JSON / prose.
+- **Context 344k tokens**, with a 474k-token KV pool.
 - **Accuracy:** the next token matches the full-precision reference 95.7% of the time (the reference's own
   run-to-run agreement is 96.4%).
 - **Reasoning effort profiles** `low` / `medium` / `high`, which set Inkling's thinking effort and a thinking budget
@@ -33,8 +33,14 @@ to turn it off ([build/BUILD.md](build/BUILD.md)).
   - multi-segment GEMV (several projections in one launch);
   - tiled MoE;
   - split-KV local attention with an exact combine.
-- **Speculative decoding:** adaptive verification (threshold 0.1) and a 16k-token draft vocabulary for the DSpark
-  drafter.
+- **Speculative decoding:** adaptive verification, with a verification threshold set by batch size (0.1 for one or
+  two streams, up to 0.2 at four), and a 16k-token draft vocabulary for the DSpark drafter.
+- **DFlash 2 drafter by default** ([incoai/Inkling-2-Mini-DFlash2](https://huggingface.co/incoai/Inkling-2-Mini-DFlash2),
+  5 layers, 7 drafts) on the same kernels: FP8 linears and context K/V, a drafter-only 4-bit copy of the candidate
+  head, fused Triton norms, RoPE, conv and cache writes, split-KV draft attention (patches 52-62). It accepts more
+  drafts than DSpark: +5% at four agents with 10k context, +8% for one agent, up to +33% on short JSON prompts
+  (tables below). Greedy replies can differ from DSpark's on long outputs (a different drafter changes the
+  verify-step shapes); `DRAFTER=dspark` serves the DSpark way.
 - **Effort profiles** (see below).
 
 ## Precision
@@ -43,26 +49,49 @@ to turn it off ([build/BUILD.md](build/BUILD.md)).
 |---|---|
 | routed MoE experts | NVFP4 as shipped; layers 20–23 MXFP8 |
 | attention projections (24 layers, qkv + output) | FP8 E4M3 weights, per-row scales; prefill activations FP8 per token, decode activations BF16 |
-| LM head (shared with the drafter) | FP8 E4M3 |
-| DSpark drafter, 3 layers: attention + MLP | FP8 E4M3 |
-| drafter's 16,384-token draft head and Markov head | BF16 |
+| LM head | FP8 E4M3 |
+| DFlash 2 drafter, 5 layers: linears and context K/V | FP8 E4M3 |
+| DFlash 2 candidate head (drafter-only copy of the LM head) | 4-bit, one BF16 scale per 128 weights |
+| DSpark drafter (`DRAFTER=dspark`): 3 layers FP8 E4M3; 16,384-token draft head and Markov head | BF16 |
 | embeddings, router, loop gates, norms, short convolutions | BF16 |
-| KV cache | FP8 |
+| KV cache | FP8 (DFlash 2's own cache BF16) |
 
 ## Results
 
-RTX 5090 32 GB, CUDA 13, `max-num-seqs 4`, `max-num-batched-tokens 1024`, FP8 KV cache, DSpark with 7 draft tokens.
-All speed figures are at temperature 1.0, Inkling's default sampling, not greedy decoding (greedy usually accepts
-more drafts and runs faster). Accuracy is measured greedily, teacher-forced against the reference.
+RTX 5090 32 GB, CUDA 13, `max-num-seqs 4`, `max-num-batched-tokens 1024`, FP8 KV cache, the DFlash 2 drafter with 7
+draft tokens. All speed figures are at temperature 1.0, Inkling's default sampling, not greedy decoding (greedy
+usually accepts more drafts and runs faster). Accuracy is measured greedily, teacher-forced against the reference.
+The "before" column is the first release (`7d07d71`, DSpark drafter) measured again on the same card with the same
+scripts; its published figures were 340 / 330 / 253, ~920 and ~670.
 
-### Single stream and context
+The benchmarks:
+
+- **Agents (E23):** four requests at once (or one), each a different slice of a real Rust codebase (no prefix
+  shared) plus a coding task, at most 4,096 output tokens, server-default sampling. "Total, all 4 decoding" is the
+  sum of the four streams' decode rates over the window where all four decode. "Warm" sends the same requests again
+  with each stream's prompt cached, as in an ongoing agent session. 5 warm runs at 10k, 2 at 90k.
+- **Short prompts (e21):** one request at a time: write a Rust module (code), a 40-record JSON array, an essay;
+  effort 0, at most 2,048 tokens, 3 runs each. Decode tok/s = (tokens - 1) / (last chunk - first chunk).
+- **bench_a:** short prompts at 1 and 4 streams, 1,024 tokens, 10 runs (4 at 4 streams).
+
+| | before (DSpark) | now (DFlash 2) | DSpark now (`DRAFTER=dspark`) |
+|---|---|---|---|
+| 4 agents, ~10k context each, total tok/s, warm | 914 ± 21 | **1,041 ± 23** | 991 ± 12 |
+| 4 agents, ~90k context each, total tok/s, warm | ~655 | **~800** | ~705 |
+| 1 agent, ~10k context, tok/s | 399 ± 25 | **504 ± 25** | 466 ± 11 |
+| short prompts, 1 stream (e21): code / JSON / prose | 340 / 380 / 250 | **426 / 489 / 363** | 389 / 414 / 293 |
+| bench_a, 1 stream: code / JSON / prose | 337 / 336 / 251 | **401 / 534 / 363** | 387 / 401 / 293 |
+| bench_a, 4 streams total: code / JSON / prose | – | **935 / 992 / 892** | 859 / 809 / 727 |
+
+At four agents and 10k context each stream decodes at 206–307 tok/s (173–218 at 90k), and a warm request's first
+token arrives in about 0.2 s (0.5 s at 90k). The card draws about 450 W and stays at or under 65 °C.
+
+### Context
 
 | | |
 |---|---|
-| decode step | 5.69 ms |
-| decode tok/s: code / JSON / prose | 340 / 330 / 253 |
-| prefill | ~11k tok/s |
-| KV pool | 380k tokens |
+| prefill (60k-token prompt) | ~11k tok/s |
+| KV pool | 474k tokens (DSpark: 423k) |
 | max context | 344k tokens |
 
 ### Accuracy
@@ -71,21 +100,6 @@ Teacher-forced next-token agreement with the full-precision reference, over abou
 57,556-token code prompt: **95.7%**. The reference's own run-to-run agreement is 96.4%, and the noise between runs is
 about half a point. The decode changes alone don't change accuracy (96.5%); the difference comes from FP8 prefill.
 Keeping BF16 for prefill (`E22_DENSE_FP8=1`) gives 96.1% at the cost of about 115k tokens of KV pool.
-
-### Four concurrent coding streams
-
-Four requests sent at once. Each has a different slice of a real Rust codebase plus a coding task, at most 4,096
-output tokens, with no prefix shared between streams. "Warm" is the same requests again with each stream's prompt
-cached, as in an ongoing agent session.
-
-| context per stream | total tok/s, all 4 decoding | per stream | time to first token (warm) |
-|---|---|---|---|
-| ~10k | ~920 | 186–282 | 1.1 s |
-| ~90k | ~670 | 147–196 | 2.7 s |
-
-At 4 streams the card draws about 430 W and runs at about 65 °C.
-
-On a short-prompt benchmark at 4 streams, each stream decodes 210 / 207 / 172 tok/s (code / JSON / prose).
 
 ## Reasoning effort
 
@@ -107,13 +121,15 @@ See [build/BUILD.md](build/BUILD.md). In short:
 
 ```bash
 build/build.sh                                   # builds the image on top of vllm-openai
+hf download incoai/Inkling-2-Mini-DFlash2 --local-dir /path/to/Inkling-2-Mini-DFlash2  # next to the model dir
 build/serve.sh /path/to/Inkling-2-Mini 8100      # serves on :8100 with the defaults above
+DRAFTER=dspark build/serve.sh /path/to/Inkling-2-Mini 8100   # the built-in DSpark drafter instead
 ```
 
 Each change can be turned off with an environment variable ([build/BUILD.md](build/BUILD.md)).
 
 ## Credits and licence
 
-Apache-2.0 ([LICENSE](LICENSE)). This work builds on vLLM, Inkling 2 Mini by Thinking Machines Lab, ideas from
-Ingine and gr8, and was inspired by what Ash and Mia of TensorFold have shared. See [CREDITS.md](CREDITS.md) and
+Apache-2.0 ([LICENSE](LICENSE)). This work builds on vLLM, Inkling 2 Mini by Thinking Machines Lab, inco.ai's
+DFlash 2 drafter, ideas from Ingine and gr8, and was inspired by what Ash and Mia of TensorFold have shared. See [CREDITS.md](CREDITS.md) and
 [NOTICE](NOTICE).

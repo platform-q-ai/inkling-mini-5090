@@ -51,10 +51,11 @@ def effort_profile(word: Any, room: Any) -> EffortProfile | None:
         return None
     if not isinstance(room, int) or isinstance(room, bool):
         raise PolicyError(f"room must be an integer, got {room!r}")
-    if room < MIN_ROOM:
-        raise PolicyError(f"room must be at least {MIN_ROOM} tokens, got {room}")
+    if room < 1:
+        raise PolicyError(f"room must be at least 1 token, got {room}")
     effort = TEMPLATE_EFFORT[word]
-    if word == "low":
+    if word == "low" or room < MIN_ROOM:
+        # low keeps the server's nudge; a request too short for a budget (max_tokens 1 or 2) gets none of its own.
         return EffortProfile(template_effort=effort, xargs=None)
     if word == "medium":
         start = max(1, _frac(room, MEDIUM_START_FRACTION))

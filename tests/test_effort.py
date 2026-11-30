@@ -55,10 +55,19 @@ def test_profiles_resolve_through_the_policy(word, room):
         assert not params.boost_on
 
 
-@pytest.mark.parametrize("room", [0, -5, 2])
-def test_room_too_small_is_refused(room):
+@pytest.mark.parametrize("word", ["low", "medium", "high"])
+@pytest.mark.parametrize("room", [0, -5])
+def test_room_below_one_is_refused(word, room):
     with pytest.raises(PolicyError):
-        effort_profile("medium", room)
+        effort_profile(word, room)
+
+
+@pytest.mark.parametrize("word", ["low", "medium", "high"])
+@pytest.mark.parametrize("room", [1, 2])
+def test_room_too_small_for_a_budget_keeps_the_template_effort_only(word, room):
+    # max_tokens 1 or 2 is a valid request: it keeps its profile's template effort and gets no budget of its own.
+    p = effort_profile(word, room)
+    assert p == EffortProfile(template_effort={"low": 0.2, "medium": 0.7, "high": 0.99}[word], xargs=None)
 
 
 def test_room_must_be_an_int():
