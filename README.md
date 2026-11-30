@@ -1,6 +1,8 @@
 # Inkling 2 Mini on one RTX 5090, with vLLM
 
-![Inkling 2 Mini on one RTX 5090: ~1,040 tok/s total with 4 agents at 10k context (~800 at 90k), ~505 tok/s for one agent at 10k, 426 tok/s single stream on code, 344k context, ~450 W, ~65 °C, and the precision of every part](docs/inkling-mini-5090.png)
+![Inkling 2 Mini on one RTX 5090: ~1,040 tok/s total with 4 agents at 10k context (~800 at 90k), ~505 tok/s for one agent at 10k, 426 tok/s single stream on code, 344k context, ~450 W, ~65 °C, and the precision of every part](docs/inkling-mini-5090-v2.gif)
+
+Recipe V2 results card: [still image](docs/inkling-mini-5090.png) · [MP4](docs/inkling-mini-5090-v2.mp4). Benchmarks for every figure are under [Results](#results).
 
 A set of patches to [vLLM](https://github.com/vllm-project/vllm) that serves
 [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) on a single RTX 5090 (32 GB), optimised for
