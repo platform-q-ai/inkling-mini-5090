@@ -1,5 +1,12 @@
 # Inkling 2 Mini on one RTX 5090, with vLLM
 
+> [!IMPORTANT]
+> **Superseded by [VeriFLy Engine (`platform-q-ai/verifly`)](https://github.com/platform-q-ai/verifly).**
+>
+> All active development for Inkling 2 Mini on RTX 5090 has moved to **[platform-q-ai/verifly](https://github.com/platform-q-ai/verifly)** — featuring **Lean 4–verified Blackwell `sm_120a` kernels** (`1,757 GB/s` NVFP4 MoE, 98% of RTX 5090 GDDR7 peak), **`Q ≤ 16` 0-ULP Strict Tree Attention**, **`3s` scoped CUDAGraph capture**, and **bounded, self-healing Dynamic FLy** (`914 tok/s` `1s` coding @ `effort=0.2`, `1,445 tok/s` `8s`, `85.2%` MBPP+ Plus in `1.35×` less wall time, with an instant zero-restart `0-ULP` Exact `KL=0.00` toggle).
+>
+> This repository is kept for historical reference (Recipe V2). Please head to **[github.com/platform-q-ai/verifly](https://github.com/platform-q-ai/verifly)** for the latest engine, benchmarks, and quickstart.
+
 ![Inkling 2 Mini on one RTX 5090: ~1,040 tok/s total with 4 agents at 10k context (~800 at 90k), ~505 tok/s for one agent at 10k, 426 tok/s single stream on code, 344k context, ~450 W, ~65 °C, and the precision of every part](docs/inkling-mini-5090-v2.gif)
 
 Recipe V2 results card: [still image](docs/inkling-mini-5090.png) · [MP4](docs/inkling-mini-5090-v2.mp4). Benchmarks for every figure are under [Results](#results).
